@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sw-kit — one file, no dependencies</title>
+<style>
+  :root{--ink:#14110e;--cream:#f7f2e9;--cold:#2f6f8f;--warm:#b5432c;--good:#2e6b45}
+  html,body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 ui-sans-serif,Segoe UI,Helvetica,Arial,sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:8vh 1.5rem 12vh}
+  h1{font-size:2.1rem;line-height:1.15;margin:0 0 .5rem}
+  .tag{color:#5b544c;margin:0 0 2rem}
+  h2{font-size:1.15rem;margin:2.5rem 0 .75rem}
+  code{background:#efe8db;padding:.1em .35em;border-radius:3px;font-size:.92em}
+  pre{background:#14110e;color:#f7f2e9;padding:1rem 1.1rem;border-radius:6px;overflow:auto;font-size:.88rem;line-height:1.5}
+  table{width:100%;border-collapse:collapse;margin:.5rem 0 0}
+  td{padding:.5rem .6rem;border-top:1px solid #e2d9c9;vertical-align:top}
+  td:first-child{white-space:nowrap;width:20rem}
+  a{color:var(--cold)}
+  .rule{height:3px;background:var(--warm);width:64px;margin:1.5rem 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>sw-kit</h1>
+  <p class="tag">Generate the service worker and the offline page a no-build app needs, with a cache name derived from the precache list itself — so the bump that the hand-written copies do in a comment cannot be forgotten.</p>
+  <div class="rule"></div>
+
+  <h2>Install</h2>
+  <p>Copy <code>sw-kit.js</code> into the repository and require it. There is no build step, no
+  package to install and no network request at runtime.</p>
+<pre>const SW = require("./sw-kit.js");</pre>
+
+  <h2>What it gives you</h2>
+  <table>
+      <tr><td><code>SW.precache({ root, maxBytes })</code></td><td>the shell as two lists: required, and optional (large files)</td></tr>
+      <tr><td><code>SW.cacheVersion(list, assetVersion)</code></td><td>a cache name derived from the list, not remembered</td></tr>
+      <tr><td><code>SW.write({ root, name, assetVersion })</code></td><td>sw.js and 404.html, written to the repo</td></tr>
+      <tr><td><code>SW.check({ root })</code></td><td>stale cache name, a file the worker does not cache, an entry with no file</td></tr>
+      <tr><td><code>SW.offlinePage({ title })</code></td><td>a standalone offline page with no script and no network reference</td></tr>
+  </table>
+
+  <h2>Tests</h2>
+  <p><code>node test-node.js</code> — no install, no browser for the parts that do not need one.
+  The count the README states is the count this suite prints.</p>
+
+  <h2>Licence</h2>
+  <p>PolyForm Noncommercial 1.0.0. The full text is in <code>LICENSE</code>.</p>
+</main>
+</body>
+</html>
