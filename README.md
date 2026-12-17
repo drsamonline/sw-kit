@@ -1,5 +1,11 @@
 # sw-kit — the service worker and the offline page, generated
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="sw-kit: Offline-first, open source - no account, no telemetry." width="100%">
+</p>
+<!-- visual:end -->
+
 <p>
 <img alt="tests: 57 passing" src="docs/assets/badge-tests.svg">
 <img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg">
