@@ -224,8 +224,11 @@ function write(opts) {
 function parseArray(source, name) {
   var m = new RegExp("const " + name + "\\s*=\\s*\\[([\\s\\S]*?)\\];").exec(source);
   if (!m) return null;
-  var out = [], re = /"([^"]*)"/g, hit;
-  while ((hit = re.exec(m[1]))) out.push(hit[1]);
+  /* Both quote styles. The kit writes double quotes, and a worker written by hand uses single
+   * ones — reading only its own output made a2z's seventeen entries invisible and every file in
+   * the tree read as "not cached". */
+  var out = [], re = /"([^"]*)"|'([^']*)'/g, hit;
+  while ((hit = re.exec(m[1]))) out.push(hit[1] !== undefined ? hit[1] : hit[2]);
   return out;
 }
 
@@ -241,24 +244,37 @@ function check(opts) {
   if (!fs.existsSync(file)) return { ok: false, reason: "no " + (opts.file || "sw.js"), stale: [], missing: [], extra: [] };
   var source = fs.readFileSync(file, "utf8");
   var list = precache(opts);
-  var committedRequired = parseArray(source, "PRECACHE");
-  var committedOptional = parseArray(source, "OPTIONAL");
-  if (committedRequired === null) return { ok: false, reason: "no PRECACHE array to read", stale: [], missing: [], extra: [] };
+  /* A worker written before this kit has its own names for the same two things — a2z calls the
+   * list APP and the cache name VERSION — and a check that only reads PRECACHE cannot see it.
+   * The names are options, so an existing worker is checked rather than rewritten to suit a
+   * checker. */
+  var listName = opts.list || "PRECACHE";
+  var optionalName = opts.optionalList || "OPTIONAL";
+  var committedRequired = parseArray(source, listName);
+  var committedOptional = optionalName === "none" ? [] : parseArray(source, optionalName);
+  if (committedRequired === null) return { ok: false, reason: "no " + listName + " array to read", stale: [], missing: [], extra: [] };
 
   var assetVersion = (/"ASSET_VERSION"\s*:\s*"([^"]*)"/.exec(source) || [])[1] ||
     (/const ASSET_VERSION = "([^"]*)"/.exec(source) || [])[1] || "0.0.0";
   var want = cacheVersion(list, assetVersion);
-  var stated = (/const CACHE_VERSION = "([^"]*)"/.exec(source) || [])[1] || "";
+  var versionConst = opts.versionConst || "CACHE_VERSION";
+  var stated = (new RegExp("const " + versionConst + ' = "([^"]*)"').exec(source) || [])[1] || "";
   var expected = (opts.name ? opts.name + "-" : "") + want;
   var matches = stated === want || stated.slice(-(want.length + 1)) === "-" + want;
 
+  /* Compare normalised paths. A worker lists "app.js" and the tree walks "./app.js", and a
+   * check that compares the strings reports every entry as both missing and extra — which is
+   * exactly what it did on a2z the first time it ran. */
+  var norm = function (p) { return String(p).replace(/^\.\//, ""); };
   var have = {}, need = {};
-  committedRequired.concat(committedOptional || []).forEach(function (p) { have[p] = true; });
-  list.required.concat(list.optional).forEach(function (p) { need[p] = true; });
+  committedRequired.concat(committedOptional || []).forEach(function (p) { have[norm(p)] = true; });
+  list.required.concat(list.optional).forEach(function (p) { need[norm(p)] = true; });
 
-  var missing = list.required.concat(list.optional).filter(function (p) { return !have[p]; });
-  var extra = committedRequired.concat(committedOptional || []).filter(function (p) { return !need[p]; });
-  var stale = stated && !matches ? [{ stated: stated, want: expected }] : [];
+  var missing = list.required.concat(list.optional).filter(function (p) { return !have[norm(p)]; });
+  var extra = committedRequired.concat(committedOptional || []).filter(function (p) { return !need[norm(p)]; });
+  /* A worker that names its cache after the app version instead of the file list is not stale,
+   * it is a different convention — `checkVersion: false` says so. */
+  var stale = (opts.checkVersion === false ? [] : (stated && !matches ? [{ stated: stated, want: expected }] : []));
 
   return {
     ok: missing.length === 0 && extra.length === 0 && stale.length === 0,

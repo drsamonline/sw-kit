@@ -178,12 +178,35 @@ handlers.fetch({
 Promise.resolve(waited).then(function () {
   t.ok("install precaches every file it lists", put_.length === list.required.length + list.optional.length,
     put_.length + " of " + (list.required.length + list.optional.length));
+  /* a worker written before this kit: its own array name, single quotes, ./ paths */
+  var legacy = path.join(TMP, "legacy");
+  put(legacy, "index.html", "<html></html>");
+  put(legacy, "app.js", "// app");
+  put(legacy, "sw.js", ["'use strict';", "const VERSION = 'app-v1';",
+    "const APP = ['./', 'index.html', 'app.js'];", "self.addEventListener('install', function () {});"].join("\n"));
+  var lg = SW.check({ root: legacy, list: "APP", optionalList: "none", versionConst: "VERSION", checkVersion: false });
+  t.ok("a worker with its own array name is read, not refused", lg.reason !== "no APP array to read", lg.reason);
+  t.ok("single quotes are read, so nothing in the tree reads as uncached", lg.missing.length === 0, JSON.stringify(lg.missing));
+  t.ok("'./app.js' and 'app.js' are the same path", lg.missing.indexOf("./app.js") === -1, JSON.stringify(lg.missing));
+
   return Promise.resolve(answered);
+
 }).then(function () {
   t.ok("a cached asset is answered from the cache", answered !== null);
   t.ok("a POST is left alone", ignored === false);
 }).catch(function (e) {
   t.ok("the worker ran without throwing", false, String(e && e.message));
+
+  /* a worker written before this kit: its own array name, single quotes, ./ paths */
+  var legacy = path.join(TMP, "legacy");
+  put(legacy, "index.html", "<html></html>");
+  put(legacy, "app.js", "// app");
+  put(legacy, "sw.js", ["'use strict';", "const VERSION = 'app-v1';",
+    "const APP = ['./', 'index.html', 'app.js'];", "self.addEventListener('install', function () {});"].join("\n"));
+  var lg = SW.check({ root: legacy, list: "APP", optionalList: "none", versionConst: "VERSION", checkVersion: false });
+  t.ok("a worker with its own array name is read, not refused", lg.reason !== "no APP array to read", lg.reason);
+  t.ok("single quotes are read, so nothing in the tree reads as uncached", lg.missing.length === 0, JSON.stringify(lg.missing));
+  t.ok("'./app.js' and 'app.js' are the same path", lg.missing.indexOf("./app.js") === -1, JSON.stringify(lg.missing));
 }).then(function () {
   rm(TMP);
   process.exit(t.done());
