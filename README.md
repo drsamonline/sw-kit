@@ -55,7 +55,7 @@ cached yet · cache-first with the network behind it for everything else.
 
 ## Tests
 
-`node test-node.js` — 57 assertions, including the generated worker run inside a `vm` sandbox with a fake Cache API, so the install handler is proved to precache every file it lists. No install, no browser.
+`node test-node.js` — 60 assertions, including the generated worker run inside a `vm` sandbox with a fake Cache API, so the install handler is proved to precache every file it lists. No install, no browser.
 
 ## Licence
 
